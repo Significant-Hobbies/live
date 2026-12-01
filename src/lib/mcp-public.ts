@@ -1,4 +1,7 @@
 import { firstSteps } from './experiences';
+import { getRelatedHobbies } from './hobby-affinities';
+import { getResourcesForHobby } from './hobby-resources';
+import { getRoadmapForHobby } from './hobby-roadmap';
 import { HOBBY_CATEGORIES, HOBBY_FACETS } from '@/lib/hobbies';
 import {
   BUNDLED_PUBLIC_CATALOG,
@@ -31,24 +34,26 @@ function page<T>(items: T[], limit: number, offset: number) {
   };
 }
 
+const publicHobbies = HOBBY_CATEGORIES.flatMap((group) =>
+  group.hobbies.map((name) => ({
+    id: name
+      .toLocaleLowerCase()
+      .replaceAll(/[^a-z0-9]+/g, '-')
+      .replaceAll(/^-|-$/g, ''),
+    name,
+    category: group.name,
+    emoji: group.emoji,
+    facets: HOBBY_FACETS[name] ?? [],
+    canonicalUrl: `https://significanthobbies.com/hobbies/${encodeURIComponent(name.toLocaleLowerCase().replaceAll(' ', '-'))}`,
+  }))
+);
+
 export function searchPublicHobbies(searchParams: URLSearchParams) {
   const q = searchParams.get('q')?.trim().toLocaleLowerCase() ?? '';
   const category = searchParams.get('category')?.trim().toLocaleLowerCase() ?? '';
   const facet = searchParams.get('facet')?.trim().toLocaleLowerCase() ?? '';
   const { limit, offset } = boundedPage(searchParams);
-  const hobbies = HOBBY_CATEGORIES.flatMap((group) =>
-    group.hobbies.map((name) => ({
-      id: name
-        .toLocaleLowerCase()
-        .replaceAll(/[^a-z0-9]+/g, '-')
-        .replaceAll(/^-|-$/g, ''),
-      name,
-      category: group.name,
-      emoji: group.emoji,
-      facets: HOBBY_FACETS[name] ?? [],
-      canonicalUrl: `https://significanthobbies.com/hobbies/${encodeURIComponent(name.toLocaleLowerCase().replaceAll(' ', '-'))}`,
-    }))
-  ).filter(
+  const hobbies = publicHobbies.filter(
     (item) =>
       (!q ||
         `${item.name} ${item.category} ${item.facets.join(' ')}`.toLocaleLowerCase().includes(q)) &&
@@ -56,6 +61,23 @@ export function searchPublicHobbies(searchParams: URLSearchParams) {
       (!facet || item.facets.includes(facet as (typeof item.facets)[number]))
   );
   return page(hobbies, limit, offset);
+}
+
+export function getPublicHobby(id: string) {
+  const hobby = publicHobbies.find((item) => item.id === id);
+  if (!hobby) return null;
+
+  return {
+    ...hobby,
+    roadmap: getRoadmapForHobby(hobby.name).steps,
+    resources: getResourcesForHobby(hobby.name),
+    related: getRelatedHobbies(hobby.name).flatMap(({ name, reason }) => {
+      const related = publicHobbies.find((item) => item.name.toLowerCase() === name.toLowerCase());
+      return related
+        ? [{ id: related.id, name: related.name, canonicalUrl: related.canonicalUrl, reason }]
+        : [];
+    }),
+  };
 }
 
 export function searchPublicExperiences(
