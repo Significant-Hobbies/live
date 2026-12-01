@@ -30,6 +30,7 @@ overrides:
   dompurify@<3.4.17: 3.4.17
   glob@>=10.2.0 <10.5.0: 10.5.0
   systeminformation@<5.33.16: 5.33.16
+  cross-spawn@>=7.0.0 <7.1.0: 7.1.0
 
 patchedDependencies:
   '@saas-maker/templates@0.1.18':
@@ -4268,8 +4269,8 @@ packages:
     resolution: {integrity: sha512-tJtZBBHA6vjIAaF6EnIaq6laBBP9aq/Y3ouVJjEfoHbRBcHBAHYcMh/w8LDrk2PvIMMq8gmopa5D4V8RmbrxGw==}
     engines: {node: '>= 0.10'}
 
-  cross-spawn@7.0.6:
-    resolution: {integrity: sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==}
+  cross-spawn@7.1.0:
+    resolution: {integrity: sha512-/PHUIV1x/hZLpJN8KmyV2aYkT8pll4RjQ59TmhwkL/9B4HdOtlBQ2pos6iB2cfVRzpGHk3HXlRa8sdVYrPjIYw==}
     engines: {node: '>= 8'}
 
   crossws@0.3.5:
@@ -9029,7 +9030,7 @@ snapshots:
       ajv-formats: 3.0.1(ajv@8.20.0)
       content-type: 1.0.5
       cors: 2.8.6
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.0
       eventsource: 3.0.7
       eventsource-parser: 3.1.1
       express: 5.2.1
@@ -12035,7 +12036,7 @@ snapshots:
       object-assign: 4.1.1
       vary: 1.1.2
 
-  cross-spawn@7.0.6:
+  cross-spawn@7.1.0:
     dependencies:
       path-key: 3.1.1
       shebang-command: 2.0.0
@@ -12380,7 +12381,7 @@ snapshots:
 
   execa@5.1.1:
     dependencies:
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.0
       get-stream: 6.0.1
       human-signals: 2.1.0
       is-stream: 2.0.1
@@ -12393,7 +12394,7 @@ snapshots:
   execa@9.6.1:
     dependencies:
       '@sindresorhus/merge-streams': 4.0.0
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.0
       figures: 6.1.0
       get-stream: 9.0.1
       human-signals: 8.0.1
@@ -12531,7 +12532,7 @@ snapshots:
 
   foreground-child@3.3.1:
     dependencies:
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.0
       signal-exit: 4.1.0
 
   form-data-encoder@1.7.2: {}
@@ -14418,7 +14419,7 @@ snapshots:
     dependencies:
       '@clack/prompts': 1.7.0
       commander: 15.0.0
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.0
       deepmerge: 4.3.1
       glob: 13.0.6
       jsonc-parser: 3.3.1

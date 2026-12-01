@@ -21,6 +21,7 @@ function routeFor(pathname) {
 }
 
 export function observeRequest(request, response, durationMs, env, ctx, cold = 0) {
+  if (env?.APP_HEALTH_ENDPOINT_TELEMETRY !== '1') return;
   const key =
     typeof env?.APP_HEALTH_INGEST_KEY === 'string' ? env.APP_HEALTH_INGEST_KEY.trim() : '';
   const route = routeFor(new URL(request.url).pathname);
