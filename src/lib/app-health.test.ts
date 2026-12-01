@@ -8,6 +8,23 @@ afterEach(() => {
 });
 
 describe('App Health endpoint observer', () => {
+  it('is off by default even when an ingest key is configured', () => {
+    const send = vi.fn();
+    vi.stubGlobal('fetch', send);
+    const waitUntil = vi.fn();
+
+    observeRequest(
+      new Request('https://live.significanthobbies.com/api/health'),
+      new Response(null, { status: 200 }),
+      12,
+      { APP_HEALTH_INGEST_KEY: 'test-key' },
+      { waitUntil }
+    );
+
+    expect(send).not.toHaveBeenCalled();
+    expect(waitUntil).not.toHaveBeenCalled();
+  });
+
   it('sends contract-compatible numeric timestamps and keeps healthy/error status', async () => {
     const send = vi.fn().mockResolvedValue(new Response(null, { status: 202 }));
     vi.stubGlobal('fetch', send);
@@ -18,7 +35,7 @@ describe('App Health endpoint observer', () => {
       new Request('https://live.significanthobbies.com/api/health'),
       new Response(null, { status: 503 }),
       21.4,
-      { APP_HEALTH_INGEST_KEY: 'test-key' },
+      { APP_HEALTH_INGEST_KEY: 'test-key', APP_HEALTH_ENDPOINT_TELEMETRY: '1' },
       ctx
     );
     await Promise.all(pending);
@@ -47,6 +64,7 @@ describe('App Health stage timing', () => {
       21.6,
       {
         APP_HEALTH_INGEST_KEY: 'test-key',
+        APP_HEALTH_ENDPOINT_TELEMETRY: '1',
         APP_HEALTH_STAGE_SAMPLE_RATE: sampleRate,
         APP_HEALTH_ENVIRONMENT: ' preview ',
       },
