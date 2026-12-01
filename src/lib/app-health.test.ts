@@ -128,7 +128,11 @@ describe('App Health stage timing', () => {
     vi.stubGlobal('fetch', send);
     const pending: Promise<unknown>[] = [];
     const timed = withTiming(async () => new Response(null));
-    const env = { APP_HEALTH_INGEST_KEY: 'test-key', APP_HEALTH_STAGE_SAMPLE_RATE: '1' };
+    const env = {
+      APP_HEALTH_INGEST_KEY: 'test-key',
+      APP_HEALTH_ENDPOINT_TELEMETRY: '1',
+      APP_HEALTH_STAGE_SAMPLE_RATE: '1',
+    };
     const ctx = { waitUntil: (promise: Promise<unknown>) => pending.push(promise) };
     await Promise.all([
       timed(new Request('https://live.significanthobbies.com/'), env, ctx),
