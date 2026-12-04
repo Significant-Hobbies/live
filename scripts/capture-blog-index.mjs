@@ -9,6 +9,7 @@ import { once } from 'node:events';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { LIVE_CANONICAL_HOST, LIVE_HOSTS } from '../live-origins.mjs';
+import { captureExperienceDocuments } from './capture-experience-documents.mjs';
 import { publicBlogArtifacts } from '../.open-next/cache-release.mjs';
 
 const directory = process.cwd();
@@ -112,6 +113,7 @@ try {
   console.log(
     `[cf-build] Captured ${Object.keys(documents).length} public journal Markdown documents.`
   );
+  await captureExperienceDocuments(directory, port);
 } finally {
   server.kill();
   await stopped;
