@@ -14,7 +14,12 @@
 import { isLiveHost } from './live-origins.mjs';
 import { withPublicDocumentHints } from './public-document-hints.mjs';
 import openNext from './.open-next/worker.js';
-import { buildId, publicBlogArtifacts, notFoundArtifact } from './.open-next/cache-release.mjs';
+import {
+  buildId,
+  publicBlogArtifacts,
+  experienceDocumentKeys,
+  notFoundArtifact,
+} from './.open-next/cache-release.mjs';
 import { createNotFoundAssetHandler } from './not-found-artifact.mjs';
 import { createReleaseCache, publicHtmlRequest } from './release-cache.mjs';
 import { withTiming } from './timing.mjs';
@@ -325,17 +330,19 @@ export default {
 
         const cache = createReleaseCache(caches.default, buildId);
         const renderRequest = publicHtmlRequest(getRequest);
-        const blogIndex =
-          url.pathname === '/blog' &&
+        const pageDocumentKey = experienceDocumentKeys[url.hostname]?.[url.pathname];
+        const plainAnonymousDocument =
+          (url.pathname === '/blog' || Boolean(pageDocumentKey)) &&
           isLiveHost(url.hostname) &&
           !request.headers.has('Cookie') &&
           !request.headers.has('Range') &&
           ![...request.headers.keys()].some((key) =>
             /^(?:next-|x-nextjs-|x-middleware-|x-invoke-|x-fleet-markdown-source$)/i.test(key)
           );
-        const assetPath = blogIndex
-          ? `/__live_prerender/${buildId}/blog-index/${url.hostname}/`
-          : publicBlogArtifacts[url.pathname];
+        const assetPath =
+          plainAnonymousDocument && url.pathname === '/blog'
+            ? `/__live_prerender/${buildId}/blog-index/${url.hostname}/`
+            : publicBlogArtifacts[url.pathname];
         const accept = request.headers.get('Accept')?.toLowerCase() ?? '*/*';
         if (
           env.ASSETS &&
@@ -374,7 +381,27 @@ export default {
           return hit;
         }
 
-        const response = await openNext.fetch(renderRequest, env, ctx);
+        let response;
+        const documentKey =
+          plainAnonymousDocument &&
+          !new URL(renderRequest.url).search &&
+          (accept.includes('text/html') || accept.includes('*/*'))
+            ? pageDocumentKey
+            : undefined;
+        if (documentKey) {
+          const [{ renderCheckedExperience }, { experienceDocuments }] = await Promise.all([
+            import('./experience-document-worker.ts'),
+            import('./.open-next/experience-documents.mjs'),
+          ]);
+          response = await renderCheckedExperience(
+            env,
+            url.pathname.slice('/experiences/'.length),
+            experienceDocuments[documentKey],
+            (requestEnv) => openNext.fetch(renderRequest, requestEnv, ctx)
+          );
+        } else {
+          response = await openNext.fetch(renderRequest, env, ctx);
+        }
         if (
           renderRequest !== getRequest &&
           [301, 302, 303, 307, 308].includes(response.status) &&

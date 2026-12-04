@@ -304,9 +304,12 @@ execFileSync(process.execPath, ['scripts/capture-blog-index.mjs'], {
   stdio: 'inherit',
   env: { ...process.env, NODE_ENV: 'production' },
 });
+const experienceDocumentKeys = JSON.parse(
+  readFileSync(join(projectDir, '.open-next/experience-document-keys.json'), 'utf8')
+);
 const notFoundArtifact = emitNotFoundArtifact(projectDir, buildId);
 writeFileSync(
   join(projectDir, '.open-next/cache-release.mjs'),
-  `export const buildId = ${JSON.stringify(buildId)};\nexport const publicBlogArtifacts = ${JSON.stringify(publicBlogArtifacts)};\nexport const notFoundArtifact = ${JSON.stringify(notFoundArtifact)};\n`
+  `export const buildId = ${JSON.stringify(buildId)};\nexport const publicBlogArtifacts = ${JSON.stringify(publicBlogArtifacts)};\nexport const experienceDocumentKeys = ${JSON.stringify(experienceDocumentKeys)};\nexport const notFoundArtifact = ${JSON.stringify(notFoundArtifact)};\n`
 );
 console.log('[cf-build] Build complete!');
