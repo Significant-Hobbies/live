@@ -24,7 +24,7 @@ const seenSlugs = new Set();
 const seenTitles = new Set();
 const seenExperiences = new Set();
 const paragraphs = new Map();
-const articleDigests = new Map();
+const publicationEntries = new Map();
 const add = (slug, message) => issues.push({ experienceSlug: slug, message });
 const normalize = (value) =>
   value
@@ -45,7 +45,11 @@ for (const file of files) {
   const target = targetMap.get(slug);
   if (basename(file) !== `${slug}.json`)
     add(slug, 'Article filename must match its canonical experience slug');
-  articleDigests.set(slug, createHash('sha256').update(bytes).digest('hex'));
+  publicationEntries.set(slug, {
+    digest: createHash('sha256').update(bytes).digest('hex'),
+    title: article.title,
+    description: article.description,
+  });
   if (!target || article.slug !== target.articleSlug)
     add(slug, 'Canonical experience/article mapping does not match the public inventory');
   if (seenExperiences.has(slug) || seenSlugs.has(article.slug))
@@ -179,11 +183,13 @@ if (!draftRoot) {
   const reviews = new Map(publication.articles.map((article) => [article.experienceSlug, article]));
   if (reviews.size !== files.length || publication.articles.length !== files.length)
     add('catalog', 'Publication review inventory is incomplete or duplicated');
-  for (const [slug, digest] of articleDigests) {
+  for (const [slug, entry] of publicationEntries) {
     const review = reviews.get(slug);
     if (
       !review ||
-      review.articleSha256 !== digest ||
+      review.articleSha256 !== entry.digest ||
+      review.title !== entry.title ||
+      review.description !== entry.description ||
       review.verdict !== 'pass' ||
       review.articleSlug !== targetMap.get(slug)?.articleSlug ||
       !review.reviewer ||

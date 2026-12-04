@@ -2,8 +2,7 @@ import { CURATED_EXPERIENCE_GUIDES } from './catalog-expansion/plans';
 import type { ExperienceGuide } from './catalog-expansion/types';
 export type { ExperienceGuide } from './catalog-expansion/types';
 
-// Editorial revision date. Change this when this content is actually edited.
-export const EXPERIENCE_CONTENT_UPDATED = '2026-11-08';
+export { EXPERIENCE_CONTENT_UPDATED } from './experience-content-date';
 
 export const EXPERIENCE_GUIDES: Record<string, ExperienceGuide> = {
   ...CURATED_EXPERIENCE_GUIDES,

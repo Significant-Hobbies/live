@@ -40,3 +40,7 @@ export function articleWordCount(article: ExperienceArticle) {
     .split(/\s+/)
     .filter(Boolean).length;
 }
+
+export function experienceArticlePath(article: Pick<ExperienceArticle, 'slug'>) {
+  return `/blog/${article.slug}`;
+}

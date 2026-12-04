@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { ExperienceCollectionLinks } from '~/components/experience-collection-links';
 import { JsonLd } from '~/components/json-ld';
 import { EXPERIENCE_COLLECTIONS } from '~/lib/experience-collections';
-import { EXPERIENCE_CONTENT_UPDATED } from '~/lib/experience-guides';
+import { EXPERIENCE_CONTENT_UPDATED } from '~/lib/experience-content-date';
 import { experienceBreadcrumbs, experienceMetadata } from '~/lib/experience-seo';
 import { SITE_URL } from '~/lib/site-metadata';
 

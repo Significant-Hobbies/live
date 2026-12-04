@@ -216,6 +216,29 @@ export default {
         const markdown = await handleCachedPublicRouteMarkdown(
           request,
           async (sourcePath) => {
+            const articleAsset =
+              sourcePath === '/blog'
+                ? `/__live_prerender/${buildId}/blog-index/`
+                : publicBlogArtifacts[sourcePath];
+            if (articleAsset && env.ASSETS) {
+              // Preserve the handler's existing negotiation, aliases and cache policy.
+              // Only the source of this public document changes.
+              try {
+                const asset = await env.ASSETS.fetch(
+                  new Request(new URL(`${articleAsset}article.md`, request.url))
+                );
+                if (
+                  asset.status === 200 &&
+                  /^(?:text\/(?:markdown|plain)|application\/octet-stream)\b/i.test(
+                    asset.headers.get('content-type') || ''
+                  )
+                )
+                  return await asset.text();
+                await asset.body?.cancel();
+              } catch {
+                // A missing or unavailable release asset follows the existing source route.
+              }
+            }
             const sourceUrl = new URL('/api/ai/markdown', request.url);
             sourceUrl.searchParams.set('path', sourcePath);
             const sourceResponse = await openNext.fetch(

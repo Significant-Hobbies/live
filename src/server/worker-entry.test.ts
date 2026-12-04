@@ -1,8 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { nextFetch, assetFetch } = vi.hoisted(() => ({
+const { nextFetch, assetFetch, handleMarkdown } = vi.hoisted(() => ({
   nextFetch: vi.fn(),
   assetFetch: vi.fn(),
+  handleMarkdown: vi.fn(
+    async (
+      _request: Request,
+      _load: (path: string) => Promise<string | null>
+    ): Promise<Response | null> => null
+  ),
 }));
 
 vi.mock('../../.open-next/worker.js', () => ({
@@ -22,7 +28,7 @@ vi.mock('../../timing.mjs', () => ({ withTiming: (handler: unknown) => handler }
 vi.mock('../../agent-edge.mjs', () => ({ handleAgentEdge: () => null }));
 vi.mock('../../agent-route-markdown.mjs', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  handleCachedPublicRouteMarkdown: async () => null,
+  handleCachedPublicRouteMarkdown: handleMarkdown,
 }));
 vi.mock('../../weekly-nudge-email.mjs', () => ({ sendWeeklyNudges: vi.fn() }));
 
@@ -548,3 +554,51 @@ describe.each(['significanthobbies.com', 'live.significanthobbies.com'])(
     );
   }
 );
+
+describe('journal Markdown source for the existing negotiator', () => {
+  const request = new Request('https://significanthobbies.com/blog/compiled-article.md');
+  function selectMarkdownSource(path: string) {
+    handleMarkdown.mockImplementationOnce(async (_, load) => new Response(await load(path)));
+  }
+
+  it('loads exact release files for the compiled article and the unfiltered journal without rendering', async () => {
+    vi.clearAllMocks();
+    for (const [path, asset] of [
+      ['/blog', '/__live_prerender/test-release/blog-index/article.md'],
+      ['/blog/compiled-article', '/__live_prerender/test-release/blog/compiled-article/article.md'],
+    ]) {
+      selectMarkdownSource(path!);
+      assetFetch.mockResolvedValueOnce(
+        new Response('# Public article\n', { headers: { 'content-type': 'text/markdown' } })
+      );
+      const response = await worker.fetch(request, environment, context);
+      expect(await response.text()).toBe('# Public article\n');
+      expect(new URL(assetFetch.mock.lastCall?.[0].url).pathname).toBe(asset);
+    }
+    expect(nextFetch).not.toHaveBeenCalled();
+  });
+
+  it('uses the original source for missing or invalid files, filters and unrelated routes', async () => {
+    vi.clearAllMocks();
+    assetFetch.mockResolvedValueOnce(new Response('missing', { status: 404 }));
+    assetFetch.mockResolvedValueOnce(
+      new Response('<html>missing</html>', { headers: { 'content-type': 'text/html' } })
+    );
+    for (const path of [
+      '/blog/compiled-article',
+      '/blog/compiled-article',
+      '/blog?page=2',
+      '/experiences/existing',
+      '/u/profile',
+    ]) {
+      selectMarkdownSource(path);
+      nextFetch.mockResolvedValueOnce(
+        new Response('# Current', { headers: { 'content-type': 'text/markdown' } })
+      );
+      const response = await worker.fetch(request, environment, context);
+      expect(await response.text()).toBe('# Current');
+      expect(new URL(nextFetch.mock.lastCall?.[0].url).searchParams.get('path')).toBe(path);
+    }
+    expect(assetFetch).toHaveBeenCalledTimes(2);
+  });
+});

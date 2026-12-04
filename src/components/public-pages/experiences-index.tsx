@@ -6,7 +6,7 @@ import { getServerAuthSession } from '~/server/auth';
 import { ExperienceCollectionLinks } from '~/components/experience-collection-links';
 import { JsonLd } from '~/components/json-ld';
 import { EXPERIENCE_COLLECTIONS } from '~/lib/experience-collections';
-import { EXPERIENCE_CONTENT_UPDATED } from '~/lib/experience-guides';
+import { EXPERIENCE_CONTENT_UPDATED } from '~/lib/experience-content-date';
 
 import { parseCatalogQuery } from '~/lib/catalog-seed';
 import { searchExperienceCatalog } from '~/server/experience-catalog';

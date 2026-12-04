@@ -299,14 +299,14 @@ if (
 console.log(
   `[cf-build] Emitted ${Object.keys(publicBlogArtifacts).length} immutable public article artifacts.`
 );
-execFileSync(process.execPath, ['scripts/capture-blog-index.mjs'], {
-  cwd: projectDir,
-  stdio: 'inherit',
-  env: { ...process.env, NODE_ENV: 'production' },
-});
 const notFoundArtifact = emitNotFoundArtifact(projectDir, buildId);
 writeFileSync(
   join(projectDir, '.open-next/cache-release.mjs'),
   `export const buildId = ${JSON.stringify(buildId)};\nexport const publicBlogArtifacts = ${JSON.stringify(publicBlogArtifacts)};\nexport const notFoundArtifact = ${JSON.stringify(notFoundArtifact)};\n`
 );
+execFileSync(process.execPath, ['scripts/capture-blog-index.mjs'], {
+  cwd: projectDir,
+  stdio: 'inherit',
+  env: { ...process.env, NODE_ENV: 'production' },
+});
 console.log('[cf-build] Build complete!');

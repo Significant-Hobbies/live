@@ -37,6 +37,19 @@ const { article } = vi.hoisted(() => ({
     updatedAt: '2026-11-09',
   },
 }));
+vi.mock('~/content/experience-articles/publication.json', () => ({
+  default: {
+    status: 'reviewed',
+    articles: [
+      {
+        experienceSlug: article.experienceSlug,
+        articleSlug: article.slug,
+        title: article.title,
+        description: article.description,
+      },
+    ],
+  },
+}));
 vi.mock('~/content/experience-articles', () => ({ EXPERIENCE_ARTICLES: [article] }));
 vi.mock('@opennextjs/cloudflare', () => ({ getCloudflareContext: () => ({ env: {} }) }));
 

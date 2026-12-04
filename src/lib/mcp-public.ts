@@ -10,7 +10,8 @@ import {
   type PublicCatalog,
 } from './catalog-model';
 import { EXPERIENCE_GUIDES } from './experience-guides';
-import { experienceArticle, experienceArticlePath } from './experience-articles';
+import { experienceArticlePath } from './experience-article-model';
+import { experienceArticleSummary } from './experience-article-summary';
 
 const MCP_PAGE_MAX = 50;
 const EPOCH_MILLISECONDS_THRESHOLD = 10_000_000_000;
@@ -103,7 +104,8 @@ export function getPublicExperience(slug: string, catalog: PublicCatalog = BUNDL
   if (!experience) return null;
   const { curated, editorialSlug, ...entry } = experience;
   const guide = editorialSlug ? EXPERIENCE_GUIDES[editorialSlug] : undefined;
-  const article = experienceArticle(entry.slug) ?? experienceArticle(editorialSlug ?? '');
+  const article =
+    experienceArticleSummary(entry.slug) ?? experienceArticleSummary(editorialSlug ?? '');
   return {
     ...entry,
     firstSteps: guide?.steps ?? (curated ? firstSteps(entry) : []),
