@@ -137,6 +137,43 @@ describe('Generated public blog HTML', () => {
     );
   });
 
+  it.each(['significanthobbies.com', 'live.significanthobbies.com'])(
+    'serves only the matching host’s anonymous blog index HTML without OpenNext',
+    async (host) => {
+      const request = new Request(`https://${host}/blog?utm_source=campaign`, {
+        headers: { Accept: 'text/html' },
+      });
+      const response = await worker.fetch(request, environment, context);
+      expect(response.headers.get('x-edge-cache')).toBe('ASSET');
+      expect(await response.text()).toBe('compiled HTML');
+      expect((assetFetch.mock.calls[0]![0] as Request).url).toBe(
+        `https://${host}/__live_prerender/test-release/blog-index/${host}/`
+      );
+      expect(nextFetch).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    ['/blog?q=pottery', {}],
+    ['/blog?category=Travel', {}],
+    ['/blog?page=2', {}],
+    ['/blog?unknown=x', {}],
+    ['/blog', { Cookie: 'theme=dark' }],
+    ['/blog', { Cookie: '__Secure-better-auth.session_token=example' }],
+    ['/blog', { Authorization: 'Bearer example' }],
+    ['/blog', { RSC: '1' }],
+    ['/blog', { 'Next-Router-Prefetch': '1' }],
+    ['/blog', { Accept: 'text/x-component' }],
+    ['/blog', { Range: 'bytes=0-8' }],
+  ] as const)('retains application routing for blog input %s %o', async (path, headers) => {
+    const request = new Request(`https://significanthobbies.com${path}`, {
+      headers: headers as HeadersInit,
+    });
+    await worker.fetch(request, environment, context);
+    expect(assetFetch).not.toHaveBeenCalled();
+    expect(nextFetch).toHaveBeenCalled();
+  });
+
   it.each(['GET', 'HEAD'])(
     'serves byte-preserved %s HTML with public validators and correct Vary',
     async (method) => {

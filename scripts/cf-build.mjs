@@ -13,7 +13,7 @@
  *    (so copyTracedFiles copies them into .open-next)
  * 4. Run opennextjs-cloudflare build --skipNextBuild
  */
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import { readdirSync, existsSync, cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -299,6 +299,11 @@ if (
 console.log(
   `[cf-build] Emitted ${Object.keys(publicBlogArtifacts).length} immutable public article artifacts.`
 );
+execFileSync(process.execPath, ['scripts/capture-blog-index.mjs'], {
+  cwd: projectDir,
+  stdio: 'inherit',
+  env: { ...process.env, NODE_ENV: 'production' },
+});
 const notFoundArtifact = emitNotFoundArtifact(projectDir, buildId);
 writeFileSync(
   join(projectDir, '.open-next/cache-release.mjs'),
