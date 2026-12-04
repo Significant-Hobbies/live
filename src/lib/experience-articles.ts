@@ -21,4 +21,3 @@ export function experienceArticle(experienceSlug: string) {
 }
 
 export { EXPERIENCE_ARTICLES };
-export { experienceArticlePath } from './experience-article-model';
