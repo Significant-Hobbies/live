@@ -19,15 +19,25 @@ export type EditorialArticle = BlogPost & {
 function experienceToArticle(article: ExperienceArticle): EditorialArticle {
   const target = experienceArticleTarget(article.experienceSlug);
   if (!target) throw new Error(`Unknown article experience: ${article.experienceSlug}`);
+  // Listing and sitemap readers only need metadata. Materialize each article's
+  // derived text and reading time once, when a reader actually requests them.
+  let readTime: number | undefined;
+  let content: ContentBlock[] | undefined;
   return {
     slug: article.slug,
     title: article.title,
     excerpt: article.description,
     category: target.category[0].toUpperCase() + target.category.slice(1),
     emoji: target.emoji,
-    readTime: Math.max(1, Math.ceil(articleWordCount(article) / 200)),
+    get readTime() {
+      readTime ??= Math.max(1, Math.ceil(articleWordCount(article) / 200));
+      return readTime;
+    },
     publishedAt: article.publishedAt,
-    content: experienceArticleBlocks(article),
+    get content() {
+      content ??= experienceArticleBlocks(article);
+      return content;
+    },
     experience: article,
   };
 }
