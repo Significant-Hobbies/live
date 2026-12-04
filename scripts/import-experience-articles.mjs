@@ -99,6 +99,8 @@ for (const { target, draft, digest, review } of selected) {
   records.push({
     experienceSlug: target.experienceSlug,
     articleSlug: target.articleSlug,
+    title: article.title,
+    description: article.description,
     articleSha256: createHash('sha256').update(text).digest('hex'),
     draftSha256: digest,
     reviewFile: review.reviewFile,

@@ -13,7 +13,8 @@ import { experienceBreadcrumbs, experienceMetadata } from '~/lib/experience-seo'
 import { findExperience, firstSteps, PAGED_EXPERIENCES } from '~/lib/experiences';
 import { publicExperienceCatalog } from '~/server/experience-catalog';
 import { relatedPublicExperiences, type PublicCatalog } from '~/lib/catalog-model';
-import { experienceArticle, experienceArticlePath } from '~/lib/experience-articles';
+import { experienceArticlePath } from '~/lib/experience-article-model';
+import { experienceArticleSummary } from '~/lib/experience-article-summary';
 import { safeDecodeURIComponent } from '~/lib/slug';
 import { SITE_URL } from '~/lib/site-metadata';
 import { ExperiencePhoto } from '~/components/experience-photo';
@@ -67,7 +68,8 @@ export async function renderExperienceContent(
 
   const guide = EXPERIENCE_GUIDES[entry.editorialSlug ?? ''];
   const chain = guide?.steps ?? (entry.curated ? firstSteps(entry) : []);
-  const article = experienceArticle(entry.slug) ?? experienceArticle(entry.editorialSlug ?? '');
+  const article =
+    experienceArticleSummary(entry.slug) ?? experienceArticleSummary(entry.editorialSlug ?? '');
   const related = relatedPublicExperiences(catalog, entry);
   const collections = collectionsForExperience(entry.editorialSlug ?? entry.slug);
 
