@@ -325,7 +325,17 @@ export default {
 
         const cache = createReleaseCache(caches.default, buildId);
         const renderRequest = publicHtmlRequest(getRequest);
-        const assetPath = publicBlogArtifacts[url.pathname];
+        const blogIndex =
+          url.pathname === '/blog' &&
+          isLiveHost(url.hostname) &&
+          !request.headers.has('Cookie') &&
+          !request.headers.has('Range') &&
+          ![...request.headers.keys()].some((key) =>
+            /^(?:next-|x-nextjs-|x-middleware-|x-invoke-|x-fleet-markdown-source$)/i.test(key)
+          );
+        const assetPath = blogIndex
+          ? `/__live_prerender/${buildId}/blog-index/${url.hostname}/`
+          : publicBlogArtifacts[url.pathname];
         const accept = request.headers.get('Accept')?.toLowerCase() ?? '*/*';
         if (
           env.ASSETS &&
