@@ -20,6 +20,7 @@ vi.mock('../../.open-next/worker.js', () => ({
 vi.mock('../../.open-next/cache-release.mjs', () => ({
   notFoundArtifact: null,
   buildId: 'test-release',
+  experienceDocumentKeys: {},
   publicBlogArtifacts: {
     '/blog/compiled-article': '/__live_prerender/test-release/blog/compiled-article/',
   },
