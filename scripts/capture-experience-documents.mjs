@@ -11,6 +11,25 @@ const { BUNDLED_PUBLIC_CATALOG } = loadTypescript('../src/lib/catalog-model.ts',
 const documentsPerChunk = 8;
 const maxChunkBytes = 1024 * 1024;
 
+function documentHeaders(source) {
+  const headers = {
+    'content-type': source['content-type'],
+    vary: 'rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch',
+    'x-opennext': '1',
+  };
+  for (const name of [
+    'link',
+    'x-powered-by',
+    'content-security-policy',
+    'x-content-type-options',
+    'referrer-policy',
+    'x-frame-options',
+  ]) {
+    if (source[name]) headers[name] = source[name];
+  }
+  return headers;
+}
+
 async function captureDocument(host, slug, port) {
   const path = `/experiences/${slug}`;
   const request = get({
@@ -38,21 +57,7 @@ async function captureDocument(host, slug, port) {
     !html.includes('</html>')
   )
     throw new Error(`Invalid anonymous ${path} for ${host}`);
-  const headers = {
-    'content-type': response.headers['content-type'],
-    vary: 'rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch',
-    'x-opennext': '1',
-  };
-  for (const name of [
-    'link',
-    'x-powered-by',
-    'content-security-policy',
-    'x-content-type-options',
-    'referrer-policy',
-    'x-frame-options',
-  ]) {
-    if (response.headers[name]) headers[name] = response.headers[name];
-  }
+  const headers = documentHeaders(response.headers);
   const key = createHash('sha256').update(JSON.stringify(headers)).update(body).digest('hex');
   return { path, body, headers, key };
 }
