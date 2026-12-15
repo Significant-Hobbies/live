@@ -20,10 +20,18 @@ vi.mock('../../.open-next/worker.js', () => ({
 vi.mock('../../.open-next/cache-release.mjs', () => ({
   notFoundArtifact: null,
   buildId: 'test-release',
-  experienceDocumentKeys: {},
+  experienceDocumentKeys: { 'significanthobbies.com': { '/experiences/review-item': 'abc' } },
   publicBlogArtifacts: {
     '/blog/compiled-article': '/__live_prerender/test-release/blog/compiled-article/',
   },
+}));
+const checkPublication = vi.hoisted(() => vi.fn());
+vi.mock('../../.open-next/experience-documents.mjs', () => ({
+  experienceDocuments: { abc: {} },
+  experienceChunks: [],
+}));
+vi.mock('../../experience-document-worker.ts', () => ({
+  renderCheckedExperience: checkPublication,
 }));
 vi.mock('../../timing.mjs', () => ({ withTiming: (handler: unknown) => handler }));
 vi.mock('../../agent-edge.mjs', () => ({ handleAgentEdge: () => null }));
@@ -347,6 +355,21 @@ describe('Public HTML tracking isolation', () => {
           headers: { 'Content-Type': 'text/html' },
         })
     );
+  });
+
+  it('rechecks a captured document on every visit, including after publication ends', async () => {
+    const url = 'https://significanthobbies.com/experiences/review-item';
+    checkPublication
+      .mockResolvedValueOnce(new Response('approved', { headers: { 'Content-Type': 'text/html' } }))
+      .mockResolvedValueOnce(new Response(null, { status: 404 }));
+    const first = await worker.fetch(new Request(url), environment, context);
+    expect(await first.text()).toBe('approved');
+    const withdrawn = await worker.fetch(new Request(url), environment, context);
+    expect(withdrawn.status).toBe(404);
+    expect(checkPublication).toHaveBeenCalledTimes(2);
+    expect(first.headers.get('cache-control')).toBe('private, no-store');
+    expect(htmlCache.match).not.toHaveBeenCalled();
+    expect(htmlCache.put).not.toHaveBeenCalled();
   });
 
   it('never stores the first visitor tracking identifier in shared HTML', async () => {

@@ -395,7 +395,9 @@ export default {
           }
           await asset.body?.cancel();
         }
-        const cached = await cache.match(renderRequest);
+        // Release keys do not change when an editor withdraws an experience.
+        // Never reuse a captured route before checking its current public model.
+        const cached = pageDocumentKey ? undefined : await cache.match(renderRequest);
         if (cached) {
           const hit = new Response(isHead ? null : cached.body, cached);
           // Cache storage can rewrite browser max-age; restore the route policy.
@@ -435,6 +437,12 @@ export default {
           await response.body?.cancel();
           const redirect = await openNext.fetch(getRequest, env, ctx);
           return isHead ? new Response(null, redirect) : redirect;
+        }
+
+        if (pageDocumentKey) {
+          const fresh = new Response(isHead ? null : response.body, response);
+          fresh.headers.set('Cache-Control', 'private, no-store');
+          return fresh;
         }
 
         // Only cache 2xx HTML responses — never error pages or redirects.
