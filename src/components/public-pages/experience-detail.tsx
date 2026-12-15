@@ -132,11 +132,6 @@ export async function renderExperienceContent(
           variant="primary"
           mode={isLoggedIn ? 'account' : 'local'}
         />
-        <p className="mt-2 text-sm text-muted-foreground">
-          {isLoggedIn
-            ? 'Saves privately to your account.'
-            : 'Saves privately on this device. No account needed.'}
-        </p>
       </div>
       {article ? (
         <section className="mt-10 border-y border-border py-6" aria-label="Read the full guide">

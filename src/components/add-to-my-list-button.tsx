@@ -26,18 +26,26 @@ type Props = {
 
 export function AddToMyListButton(props: Props) {
   const storageMode = useStorageMode();
-  const mode = props.mode ?? storageMode;
-  // Account detection can still be pending in the client provider. Only the
-  // experience detail supplies a server-resolved guest mode.
-  const checkLocal =
-    props.variant === 'primary' && props.mode === 'local' && storageMode === 'local';
+  // Only the experience detail supplies an explicit primary mode. The provider
+  // starts as local even during session detection. Never downgrade an account.
+  const detail = props.variant === 'primary' && props.mode !== undefined;
+  const mode = detail && storageMode === 'account' ? 'account' : (props.mode ?? storageMode);
   return (
-    <SaveButton
-      {...props}
-      mode={mode}
-      checkLocal={checkLocal}
-      key={`${checkLocal}:${mode}:${props.variant ?? 'compact'}:${props.title}`}
-    />
+    <>
+      <SaveButton
+        {...props}
+        mode={mode}
+        checkLocal={detail && mode === 'local'}
+        key={`${detail}:${mode}:${props.variant ?? 'compact'}:${props.title}`}
+      />
+      {detail ? (
+        <p className="mt-2 text-sm text-muted-foreground">
+          {mode === 'account'
+            ? 'Saves privately to your account.'
+            : 'Saves privately on this device. No account needed.'}
+        </p>
+      ) : null}
+    </>
   );
 }
 
@@ -63,11 +71,13 @@ function SaveButton({
       if (saving.current) return;
       const request = ++revision.current;
       void hasLocalDream(title)
-        .catch(() => false)
         .then((saved) => {
           if (request !== revision.current) return;
           setAdded(saved);
           if (saved) setFailed(false);
+        })
+        .catch(() => {
+          // A failed refresh is not evidence that the item was removed.
         });
     }
     function restore(event: PageTransitionEvent) {

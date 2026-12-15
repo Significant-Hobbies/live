@@ -1,6 +1,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { addBucketListItem } from '~/lib/actions/bucket-list';
 import * as records from '~/lib/local-record-store';
 import { LOCAL_DREAMS_KEY } from '~/lib/local-dreams';
 import { StorageModeProvider } from './storage-mode-provider';
@@ -46,6 +47,11 @@ it('matches object and legacy titles on return and forgets a removed item on pag
   expect(button().disabled).toBe(true);
   expect(get).toHaveBeenCalledExactlyOnceWith(LOCAL_DREAMS_KEY);
   await render('visit PARIS');
+  expect(button().disabled).toBe(true);
+  get.mockRejectedValueOnce(new Error('temporarily unavailable'));
+  await act(async () => {
+    window.dispatchEvent(new Event('focus'));
+  });
   expect(button().disabled).toBe(true);
   get.mockResolvedValue(undefined);
   await act(async () => {
@@ -134,10 +140,32 @@ it('does not expose local data during session detection or when the provider bec
   );
   await act(async () => root.render(view('local')));
   expect(host.querySelectorAll('button:disabled')).toHaveLength(1);
+  expect(host.textContent).toContain('Saves privately on this device.');
   await act(async () => root.render(view('account')));
   await act(async () => {
     window.dispatchEvent(new Event('focus'));
   });
   expect(host.querySelectorAll('button:disabled')).toHaveLength(0);
+  expect(host.textContent).toContain('Saves privately to your account.');
+  expect(host.textContent).not.toContain('on this device');
+  vi.mocked(addBucketListItem).mockResolvedValueOnce({ success: true });
+  await act(async () => button().click());
+  expect(addBucketListItem).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ title: 'Visit Paris' })
+  );
+  expect(button().disabled).toBe(true);
+  expect(put).not.toHaveBeenCalled();
   expect(get).toHaveBeenCalledOnce();
+});
+
+it('never falls back to a guest write if the server indicated an account but its session expired', async () => {
+  vi.mocked(addBucketListItem).mockRejectedValueOnce(new Error('Not authenticated'));
+  await render('Learn calligraphy', 'account');
+  expect(host.textContent).toContain('Saves privately to your account.');
+  await act(async () => button().click());
+  expect(addBucketListItem).toHaveBeenCalledOnce();
+  expect(host.textContent).toContain('Please try again');
+  expect(button().disabled).toBe(false);
+  expect(get).not.toHaveBeenCalled();
+  expect(put).not.toHaveBeenCalled();
 });
