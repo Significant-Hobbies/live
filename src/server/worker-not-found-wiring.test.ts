@@ -13,6 +13,7 @@ vi.mock('../../.open-next/worker.js', () => ({
 }));
 vi.mock('../../.open-next/cache-release.mjs', () => ({
   buildId: 'wiring-fixture',
+  experienceDocumentKeys: {},
   publicBlogArtifacts: {},
   notFoundArtifact: {
     assetPath: '/__live_prerender/wiring-fixture/_not-found/',

@@ -4,6 +4,7 @@ import { defineConfig } from 'vitest/config';
 const generatedWorkerModules = new Set([
   resolve(__dirname, '.open-next/worker.js'),
   resolve(__dirname, '.open-next/cache-release.mjs'),
+  resolve(__dirname, '.open-next/experience-documents.mjs'),
 ]);
 
 // Plain Vitest config (formerly @saas-maker/test-config/vitest factory).

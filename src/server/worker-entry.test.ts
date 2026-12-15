@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { BUNDLED_PUBLIC_CATALOG } from '../lib/catalog-model';
+import { approvedCatalogForRequest } from './experience-document-snapshot';
 
 const { nextFetch, assetFetch, handleMarkdown } = vi.hoisted(() => ({
   nextFetch: vi.fn(),
@@ -20,10 +22,22 @@ vi.mock('../../.open-next/worker.js', () => ({
 vi.mock('../../.open-next/cache-release.mjs', () => ({
   notFoundArtifact: null,
   buildId: 'test-release',
+  experienceDocumentKeys: {
+    'significanthobbies.com': { '/experiences/create-a-personal-annual-report': 'abc' },
+  },
   publicBlogArtifacts: {
     '/blog/compiled-article': '/__live_prerender/test-release/blog/compiled-article/',
   },
 }));
+vi.mock('../../.open-next/experience-documents.mjs', async () => {
+  const { brotliCompressSync } = await import('node:zlib');
+  return {
+    experienceDocuments: {
+      abc: { group: 0, offset: 0, length: 8, headers: { 'content-type': 'text/html' } },
+    },
+    experienceChunks: [brotliCompressSync('captured').toString('base64')],
+  };
+});
 vi.mock('../../timing.mjs', () => ({ withTiming: (handler: unknown) => handler }));
 vi.mock('../../agent-edge.mjs', () => ({ handleAgentEdge: () => null }));
 vi.mock('../../agent-route-markdown.mjs', async (importOriginal) => ({
@@ -346,6 +360,33 @@ describe('Public HTML tracking isolation', () => {
           headers: { 'Content-Type': 'text/html' },
         })
     );
+  });
+
+  it('rechecks authored pages after an operator edit and removal of the override', async () => {
+    const slug = 'create-a-personal-annual-report';
+    const url = `https://significanthobbies.com/experiences/${slug}`;
+    const row = BUNDLED_PUBLIC_CATALOG.bySlug.get(slug)!;
+    const all = vi
+      .fn()
+      .mockResolvedValueOnce({ results: [] })
+      .mockResolvedValueOnce({ results: [{ ...row, description: 'Updated description' }] })
+      .mockResolvedValueOnce({ results: [] });
+    const DB = { prepare: () => ({ all }) };
+    nextFetch.mockImplementationOnce(async (_request, env) => {
+      const catalog = await approvedCatalogForRequest(env);
+      return new Response(catalog.bySlug.get(slug)?.description);
+    });
+    // Bundled pages are public without a database override. An edit must take
+    // effect immediately, even when a previous visit used the release bytes.
+    for (const expected of ['captured', 'Updated description', 'captured']) {
+      const response = await worker.fetch(new Request(url), { ...environment, DB }, context);
+      expect(await response.text()).toBe(expected);
+      expect(response.headers.get('cache-control')).toBe('private, no-store');
+    }
+    expect(all).toHaveBeenCalledTimes(3);
+    expect(nextFetch).toHaveBeenCalledTimes(1);
+    expect(htmlCache.match).not.toHaveBeenCalled();
+    expect(htmlCache.put).not.toHaveBeenCalled();
   });
 
   it('never stores the first visitor tracking identifier in shared HTML', async () => {

@@ -14,7 +14,15 @@
  * 4. Run opennextjs-cloudflare build --skipNextBuild
  */
 import { execFileSync, execSync } from 'node:child_process';
-import { readdirSync, existsSync, cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  readdirSync,
+  existsSync,
+  cpSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { emitNotFoundArtifact } from './build-not-found-artifact.mjs';
@@ -309,4 +317,13 @@ execFileSync(process.execPath, ['scripts/capture-blog-index.mjs'], {
   stdio: 'inherit',
   env: { ...process.env, NODE_ENV: 'production' },
 });
+const experienceDocumentKeys = readFileSync(
+  join(projectDir, '.open-next/experience-document-keys.json'),
+  'utf8'
+);
+appendFileSync(
+  join(projectDir, '.open-next/cache-release.mjs'),
+  `export const experienceDocumentKeys = ${experienceDocumentKeys};\n`
+);
+
 console.log('[cf-build] Build complete!');
