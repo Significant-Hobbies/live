@@ -43,6 +43,22 @@ describe('authored public editorial Markdown', () => {
       if (person.quote) expect(result).toContain(person.quote.attribution || person.name);
     }
   });
+  it.each([
+    ['steve-jobs', '/experiences/learn-calligraphy', 'Homebrew Computer Club'],
+    ['michael-jordan', '/hobbies/golf', 'Fishing taught him patience'],
+    ['marie-curie', '/hobbies/cycling', 'Raising two daughters'],
+  ])(
+    'keeps the answer, references and next activity in %s Markdown',
+    async (slug, path, unsupported) => {
+      const profile = FAMOUS_JOURNEYS.find((person) => person.slug === slug)!.profile!;
+      const markdown = await renderPublicJourneySource(slug);
+      expect(markdown).toContain(profile.title);
+      expect(markdown).toContain(profile.answer);
+      for (const source of profile.sources) expect(markdown).toContain(source.url);
+      expect(markdown).toContain(`https://significanthobbies.com${path}`);
+      expect(markdown).not.toContain(unsupported);
+    }
+  );
   it('includes Gallery statement copy and current source catalog count', () => {
     const result = publicHomeMarkdown();
     expect(result).toContain('The life-in-weeks view puts your time in perspective');

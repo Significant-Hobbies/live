@@ -29,8 +29,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const firstPhaseLabel = person.phases[0]?.label ?? 'early life';
   const lastPhaseLabel = person.phases[person.phases.length - 1]?.label ?? 'peak career';
   const canonical = `${SITE_URL}/journeys/${person.slug}`;
-  const title = `${person.name}'s hobby journey — ${BRAND_NAME}`;
-  const description = `Explore ${person.name}'s hobby journey — from ${firstPhaseLabel} to ${lastPhaseLabel}. See how their hobbies shaped who they became.`;
+  const title = person.profile?.title ?? `${person.name}'s hobby journey — ${BRAND_NAME}`;
+  const description =
+    person.profile?.answer ??
+    `Explore ${person.name}'s hobby journey — from ${firstPhaseLabel} to ${lastPhaseLabel}. See how their hobbies shaped who they became.`;
 
   return withPublicMetadata({
     title: { absolute: title },
@@ -108,8 +110,10 @@ export default async function JourneyDetailPage({ params }: Props) {
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Article',
-    headline: `${person.name}'s Hobby Journey`,
-    description: `Explore ${person.name}'s hobby journey — from ${firstPhaseLabel} to ${lastPhaseLabel}. See how their hobbies shaped who they became.`,
+    headline: person.profile?.title ?? `${person.name}'s Hobby Journey`,
+    description:
+      person.profile?.answer ??
+      `Explore ${person.name}'s hobby journey — from ${firstPhaseLabel} to ${lastPhaseLabel}. See how their hobbies shaped who they became.`,
     url: `https://significanthobbies.com/journeys/${person.slug}`,
     author: {
       '@type': 'Organization',
@@ -153,7 +157,7 @@ export default async function JourneyDetailPage({ params }: Props) {
               <span className="text-5xl">{person.emoji}</span>
               <div>
                 <h1 className="text-3xl font-bold text-foreground">
-                  {person.name}&apos;s Hobby Journey
+                  {person.profile?.title ?? `${person.name}'s Hobby Journey`}
                 </h1>
                 <p className="mt-1 text-subtle text-sm">{person.born}</p>
                 <span className="mt-3 inline-block rounded-full border border-foreground/20 bg-foreground/10 px-3 py-1 text-xs font-semibold text-foreground">
@@ -161,6 +165,29 @@ export default async function JourneyDetailPage({ params }: Props) {
                 </span>
               </div>
             </div>
+            {person.profile && (
+              <div className="mt-5 space-y-4">
+                <p className="leading-relaxed text-foreground">{person.profile.answer}</p>
+                <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+                  {person.profile.sources.map((source) => (
+                    <a
+                      key={source.url}
+                      href={source.url}
+                      className="text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                    >
+                      {source.label}
+                    </a>
+                  ))}
+                </div>
+                <Link
+                  href={person.profile.activity.href}
+                  prefetch={false}
+                  className="inline-flex min-h-11 items-center rounded-full bg-foreground px-5 text-sm font-semibold text-background hover:opacity-90"
+                >
+                  {person.profile.activity.label} →
+                </Link>
+              </div>
+            )}
           </FadeIn>
         </div>
 
@@ -196,7 +223,9 @@ export default async function JourneyDetailPage({ params }: Props) {
 
         {/* Surprising hobbies */}
         <FadeIn className="mb-10">
-          <h2 className="mb-4 text-lg font-bold text-foreground">Surprising hobbies</h2>
+          <h2 className="mb-4 text-lg font-bold text-foreground">
+            {person.profile ? 'A closer look' : 'Surprising hobbies'}
+          </h2>
           <SpotlightCard className="shadow-soft" innerClassName="rounded-xl p-5">
             <StaggerContainer as="ul" className="space-y-3">
               {person.surprisingHobbies.map((item) => (
@@ -212,7 +241,7 @@ export default async function JourneyDetailPage({ params }: Props) {
         {/* How hobbies shaped their career */}
         <FadeIn className="mb-10">
           <h2 className="mb-4 text-lg font-bold text-foreground">
-            How hobbies shaped their career
+            {person.profile?.context ?? 'How hobbies shaped their career'}
           </h2>
           <SpotlightCard
             className="border-foreground/20 bg-foreground/10 shadow-soft"
