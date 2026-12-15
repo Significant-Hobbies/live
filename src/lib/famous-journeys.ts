@@ -4,6 +4,13 @@ export type FamousJourney = {
   knownFor: string;
   emoji: string;
   born: string;
+  profile?: {
+    title: string;
+    answer: string;
+    sources: { label: string; url: string }[];
+    activity: { label: string; href: string };
+    context: string;
+  };
   phases: {
     label: string;
     hobbies: string[];
@@ -17,40 +24,37 @@ export const FAMOUS_JOURNEYS: FamousJourney[] = [
   {
     slug: 'steve-jobs',
     name: 'Steve Jobs',
-    knownFor:
-      'Co-founder of Apple; revolutionized personal computing, smartphones, and digital media',
+    knownFor: 'Co-founder of Apple',
     emoji: '💻',
     born: '1955–2011',
+    profile: {
+      title: 'Steve Jobs’ hobbies: electronics and calligraphy',
+      answer:
+        'Steve Jobs tinkered with electronics as a child and studied calligraphy at Reed College. He credited the class with shaping the fonts on the first Macintosh.',
+      sources: [
+        { label: 'Steve Jobs Archive', url: 'https://book.stevejobsarchive.com/' },
+        {
+          label: 'Stanford speech',
+          url: 'https://news.stanford.edu/stories/2005/06/youve-got-find-love-jobs-says',
+        },
+        { label: 'Computer History Museum', url: 'https://computerhistory.org/apple-timeline/' },
+      ],
+      activity: { label: 'Try calligraphy', href: '/experiences/learn-calligraphy' },
+      context: 'From handwritten signs to the Macintosh',
+    },
     phases: [
       {
-        label: 'Childhood / Teens',
-        hobbies: ['Electronics tinkering', 'Swimming', 'Reading', 'Homebrew Computer Club'],
+        label: 'Childhood in California',
+        hobbies: ['Building things with his father', 'Electronics'],
       },
-      {
-        label: 'College / Early Career',
-        hobbies: [
-          'Calligraphy',
-          'Eastern spirituality',
-          'Zen Buddhism',
-          'Meditation',
-          'Traveling India',
-        ],
-      },
-      {
-        label: 'Peak Career (Apple era)',
-        hobbies: ['Walking meetings', 'Fruitarian diets', 'Minimalist living', 'Daily meditation'],
-      },
+      { label: 'Reed College', hobbies: ['Calligraphy'] },
     ],
     surprisingHobbies: [
-      "Deeply devoted to Bob Dylan's music throughout his life",
-      'Practiced long periods of silence and solitary reflection',
-      "His interest in Japanese aesthetics and Zen gardens directly influenced Apple's design language",
+      'At about five or six, Jobs had his own section of his father’s garage workbench. His father showed him how to take things apart and put them back together.',
+      'At Reed, even the labels on drawers caught his eye. After dropping out, he sat in on a calligraphy class to learn how to form letters like those.',
     ],
     hobbyInfluence:
-      "The calligraphy course gave Apple its typographic soul — Jobs said in his 2005 Stanford speech that without it, the Mac would have never had multiple typefaces or proportionally spaced fonts. His Zen practice drove the minimalist design philosophy that defined Apple products. Walking meetings became legendary for producing Apple's biggest ideas.",
-    quote: {
-      text: "If you just sit and observe, you will see how restless your mind is... over time it does calm, and when it does, there's room to hear more subtle things... Your mind just slows down, and you see a tremendous expanse in the moment.",
-    },
+      'Jobs recalled learning how much space to leave between different pairs of letters. A decade later, while designing the Macintosh, he drew on those lessons to give the computer multiple typefaces and proportional spacing.',
   },
   {
     slug: 'elon-musk',
@@ -557,38 +561,36 @@ export const FAMOUS_JOURNEYS: FamousJourney[] = [
   {
     slug: 'marie-curie',
     name: 'Marie Curie',
-    knownFor:
-      'Physicist and chemist; first woman to win a Nobel Prize; only person to win Nobels in two different sciences',
+    knownFor: 'Physicist and chemist',
     emoji: '🔬',
     born: '1867–1934',
+    profile: {
+      title: 'Marie Curie’s hobbies: cycling and walking',
+      answer:
+        'Marie Curie spent her free time cycling and walking. She and Pierre toured France by bicycle on their 1895 honeymoon and later rode through the Cévennes.',
+      sources: [
+        {
+          label: 'Marie Curie’s memoir',
+          url: 'https://readingroo.ms/6/9/6/1/69617/69617-h/69617-h.htm#Autobiographical',
+        },
+        {
+          label: 'American Institute of Physics',
+          url: 'https://history.aip.org/exhibits/curie/stud1.htm',
+        },
+      ],
+      activity: { label: 'Try the cycling roadmap', href: '/hobbies/cycling' },
+      context: 'A day away from the laboratory',
+    },
     phases: [
-      {
-        label: 'Childhood (Warsaw, Poland)',
-        hobbies: ['Intense academic focus', 'Reading voraciously under political restrictions'],
-      },
-      {
-        label: 'College / Early Career (Paris)',
-        hobbies: ['Cycling (bonded with Pierre Curie over cycling)', 'Physics research'],
-      },
-      {
-        label: 'Peak Career',
-        hobbies: [
-          'Extensive cycling tours throughout Europe (with Pierre)',
-          'Gardening and nature walks',
-          "Raising two daughters alone after Pierre's death",
-        ],
-      },
+      { label: 'Honeymoon in 1895', hobbies: ['Bicycle touring'] },
+      { label: 'Days off and holidays with Pierre', hobbies: ['Cycling', 'Country walks'] },
     ],
     surprisingHobbies: [
-      'She and Pierre used their wedding gift money to buy bicycles instead of anything traditional',
-      'They were serious recreational cyclists — their cycling trips were their primary relaxation and connection',
-      'Maintained physical hobbies despite working in conditions that were slowly killing her (radiation exposure)',
+      'The couple used a wedding gift to buy their bicycles for the honeymoon.',
+      'In her memoir, Curie describes cycling through the Auvergne and the Cévennes. Some rides lasted all day and ended in a different place each night.',
     ],
     hobbyInfluence:
-      'Cycling was how she and Pierre built their partnership — both romantic and scientific. Their rides provided thinking time and relaxation between grueling lab work. The physical activity helped sustain her through decades of exhausting research in dangerous conditions. The cycling trips around France gave them shared experiences that strengthened the most productive scientific partnership of the early 20th century.',
-    quote: {
-      text: 'Marie and Pierre used their wedding gift money to buy bicycles — their bikes became symbols of their partnership and their shared way of seeing the world.',
-    },
+      'The Curies also took shorter trips close to home. Marie recalled coming home with bunches of flowers. Sometimes they lost track of time and returned late at night.',
   },
   {
     slug: 'barack-obama',
@@ -1561,47 +1563,36 @@ export const FAMOUS_JOURNEYS: FamousJourney[] = [
   {
     slug: 'michael-jordan',
     name: 'Michael Jordan',
-    knownFor: '6x NBA champion, 5x MVP, considered the greatest basketball player of all time',
+    knownFor: 'Six-time NBA champion',
     emoji: '🏀',
     born: 'b. 1963',
+    profile: {
+      title: 'Michael Jordan’s hobbies: golf and fishing',
+      answer:
+        'Michael Jordan took up golf at the University of North Carolina in 1984. In 2020, he went offshore fishing with the crew of Catch 23 in a blue marlin tournament.',
+      sources: [
+        {
+          label: 'PGA Tour',
+          url: 'https://www.pgatour.com/article/news/long-form/2017/08/08/michael-jordan-golf-origin-story',
+        },
+        {
+          label: 'Associated Press via NBA',
+          url: 'https://www.nba.com/news/michael-jordan-charlotte-hornets-442-pound-marlin',
+        },
+      ],
+      activity: { label: 'Try the golf roadmap', href: '/hobbies/golf' },
+      context: 'A day on the water',
+    },
     phases: [
-      {
-        label: 'Childhood / Teens',
-        hobbies: ['Baseball and basketball', 'Was cut from varsity basketball team as a sophomore'],
-      },
-      {
-        label: 'Career (Basketball)',
-        hobbies: [
-          'Golf (obsessively during off-seasons)',
-          'Gambling (well-documented)',
-          'Competitive games of any kind',
-        ],
-      },
-      {
-        label: 'First Retirement (1993–1995)',
-        hobbies: ['Professional baseball (Birmingham Barons, AA minor league)'],
-      },
-      {
-        label: 'Post-Basketball',
-        hobbies: [
-          'Golf (built private course The Grove XXIII in Hobe Sound, Florida)',
-          'Fishing (to learn patience for golf)',
-          'Team ownership (Charlotte Hornets)',
-          'Tequila brand (Cincoro)',
-        ],
-      },
+      { label: 'College in 1984', hobbies: ['Golf'] },
+      { label: 'Off the North Carolina coast in 2020', hobbies: ['Offshore fishing'] },
     ],
     surprisingHobbies: [
-      'Built his own private golf course (The Grove XXIII) — one of the most exclusive in the country',
-      'Bets up to $300,000 on a single golf hole',
-      'Took up fishing specifically to practice patience — a quality he famously lacked during his playing days',
-      'Actually played professional minor league baseball during his first retirement',
+      'When his college basketball season ended that March, Jordan joined his roommate Buzz Peterson and golfer Davis Love III at the university course.',
+      'Jordan played his first round that spring. His group included Love, fellow college golfer John Simpkins and former North Carolina basketball player Al Wood.',
     ],
     hobbyInfluence:
-      'His competitive nature in gambling and golf is the same drive that made him the greatest basketball player. His baseball retirement showed how deeply childhood dreams persist. Golf became his post-basketball identity and mental health outlet. Fishing taught him patience — ironic for a player famous for his relentless aggression.',
-    quote: {
-      text: 'For a competitive junkie like me, golf is a great solution because it smacks you in the face every time you think you have accomplished something. That to me has taken over a lot of the energy and competitiveness for basketball.',
-    },
+      'In the 2020 Big Rock Blue Marlin Tournament, Jordan and the crew of his boat Catch 23 brought in a 442.3-pound blue marlin. Even a fish that large fell short of the top three.',
   },
 ];
 
