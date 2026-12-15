@@ -37,16 +37,19 @@ export async function readLocalRecord<T>(
   adapter: LocalRecordAdapter,
   key: string,
   domain: string,
-  validate: (value: unknown) => value is T
+  validate: (value: unknown) => value is T,
+  invalid: 'quarantine' | 'ignore' = 'quarantine'
 ): Promise<T | null> {
   const raw = await adapter.get(key);
   if (raw == null) return null;
-  if (!isEnvelope(raw) || raw.key !== key || raw.domain !== domain || raw.schemaVersion !== 1) {
-    await quarantine(adapter, key, raw);
-    return null;
-  }
-  if (!validate(raw.value)) {
-    await quarantine(adapter, key, raw);
+  if (
+    !isEnvelope(raw) ||
+    raw.key !== key ||
+    raw.domain !== domain ||
+    raw.schemaVersion !== 1 ||
+    !validate(raw.value)
+  ) {
+    if (invalid === 'quarantine') await quarantine(adapter, key, raw);
     return null;
   }
   return raw.value;

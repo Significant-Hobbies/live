@@ -2,12 +2,12 @@
 
 import { addToMyListLabel } from '~/lib/public-button-copy';
 import { Check, Loader2, Sparkles } from 'lucide-react';
-import { useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 
 import { addBucketListItem } from '~/lib/actions/bucket-list';
 import { useStorageMode } from '~/components/storage-mode-provider';
 import type { BucketItemCategory } from '~/lib/famous-bucket-lists';
-import { addDreamsToLocalRecord } from '~/lib/local-dreams';
+import { addDreamsToLocalRecord, hasLocalDream } from '~/lib/local-dreams';
 
 type Props = {
   title: string;
@@ -24,22 +24,79 @@ type Props = {
   variant?: 'compact' | 'primary';
 };
 
-export function AddToMyListButton({
+export function AddToMyListButton(props: Props) {
+  const storageMode = useStorageMode();
+  // Only the experience detail supplies an explicit primary mode. The provider
+  // starts as local even during session detection. Never downgrade an account.
+  const detail = props.variant === 'primary' && props.mode !== undefined;
+  const mode = detail && storageMode === 'account' ? 'account' : (props.mode ?? storageMode);
+  return (
+    <>
+      <SaveButton
+        {...props}
+        mode={mode}
+        checkLocal={detail && mode === 'local'}
+        key={`${detail}:${mode}:${props.variant ?? 'compact'}:${props.title}`}
+      />
+      {detail ? (
+        <p className="mt-2 text-sm text-muted-foreground">
+          {mode === 'account'
+            ? 'Saves privately to your account.'
+            : 'Saves privately on this device. No account needed.'}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+function SaveButton({
   title,
   description,
   category,
   sourceSlug,
   sourceItemTitle,
-  mode,
+  mode: saveMode,
+  checkLocal,
   variant = 'compact',
-}: Props) {
+}: Props & { mode: 'account' | 'local'; checkLocal: boolean }) {
   const [added, setAdded] = useState(false);
   const [failed, setFailed] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const storageMode = useStorageMode();
-  const saveMode = mode ?? storageMode;
+  const revision = useRef(0);
+  const saving = useRef(false);
+
+  useEffect(() => {
+    if (!checkLocal) return;
+    function refresh() {
+      if (saving.current) return;
+      const request = ++revision.current;
+      void hasLocalDream(title)
+        .then((saved) => {
+          if (request !== revision.current) return;
+          setAdded(saved);
+          if (saved) setFailed(false);
+        })
+        .catch(() => {
+          // A failed refresh is not evidence that the item was removed.
+        });
+    }
+    function restore(event: PageTransitionEvent) {
+      if (event.persisted) refresh();
+    }
+    refresh();
+    window.addEventListener('pageshow', restore);
+    window.addEventListener('focus', refresh);
+    return () => {
+      revision.current++;
+      window.removeEventListener('pageshow', restore);
+      window.removeEventListener('focus', refresh);
+    };
+  }, [checkLocal, title]);
 
   function handleAdd() {
+    if (saving.current) return;
+    saving.current = true;
+    revision.current++;
     setFailed(false);
     startTransition(async () => {
       try {
@@ -52,6 +109,8 @@ export function AddToMyListButton({
         window.dispatchEvent(new CustomEvent('bucket-list:item-added', { detail: { title } }));
       } catch {
         setFailed(true);
+      } finally {
+        saving.current = false;
       }
     });
   }
