@@ -2,12 +2,12 @@
 
 import { addToMyListLabel } from '~/lib/public-button-copy';
 import { Check, Loader2, Sparkles } from 'lucide-react';
-import { useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 
 import { addBucketListItem } from '~/lib/actions/bucket-list';
 import { useStorageMode } from '~/components/storage-mode-provider';
 import type { BucketItemCategory } from '~/lib/famous-bucket-lists';
-import { addDreamsToLocalRecord } from '~/lib/local-dreams';
+import { addDreamsToLocalRecord, hasLocalDream } from '~/lib/local-dreams';
 
 type Props = {
   title: string;
@@ -24,22 +24,69 @@ type Props = {
   variant?: 'compact' | 'primary';
 };
 
-export function AddToMyListButton({
+export function AddToMyListButton(props: Props) {
+  const storageMode = useStorageMode();
+  const mode = props.mode ?? storageMode;
+  // Account detection can still be pending in the client provider. Only the
+  // experience detail supplies a server-resolved guest mode.
+  const checkLocal =
+    props.variant === 'primary' && props.mode === 'local' && storageMode === 'local';
+  return (
+    <SaveButton
+      {...props}
+      mode={mode}
+      checkLocal={checkLocal}
+      key={`${checkLocal}:${mode}:${props.variant ?? 'compact'}:${props.title}`}
+    />
+  );
+}
+
+function SaveButton({
   title,
   description,
   category,
   sourceSlug,
   sourceItemTitle,
-  mode,
+  mode: saveMode,
+  checkLocal,
   variant = 'compact',
-}: Props) {
+}: Props & { mode: 'account' | 'local'; checkLocal: boolean }) {
   const [added, setAdded] = useState(false);
   const [failed, setFailed] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const storageMode = useStorageMode();
-  const saveMode = mode ?? storageMode;
+  const revision = useRef(0);
+  const saving = useRef(false);
+
+  useEffect(() => {
+    if (!checkLocal) return;
+    function refresh() {
+      if (saving.current) return;
+      const request = ++revision.current;
+      void hasLocalDream(title)
+        .catch(() => false)
+        .then((saved) => {
+          if (request !== revision.current) return;
+          setAdded(saved);
+          if (saved) setFailed(false);
+        });
+    }
+    function restore(event: PageTransitionEvent) {
+      if (event.persisted) refresh();
+    }
+    refresh();
+    window.addEventListener('pageshow', restore);
+    window.addEventListener('focus', refresh);
+    return () => {
+      revision.current++;
+      window.removeEventListener('pageshow', restore);
+      window.removeEventListener('focus', refresh);
+    };
+  }, [checkLocal, title]);
 
   function handleAdd() {
+    if (saving.current) return;
+    saving.current = true;
+    revision.current++;
     setFailed(false);
     startTransition(async () => {
       try {
@@ -52,6 +99,8 @@ export function AddToMyListButton({
         window.dispatchEvent(new CustomEvent('bucket-list:item-added', { detail: { title } }));
       } catch {
         setFailed(true);
+      } finally {
+        saving.current = false;
       }
     });
   }
