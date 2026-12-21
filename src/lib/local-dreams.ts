@@ -41,17 +41,31 @@ function titleFromStoredDream(value: unknown): string | null {
   return isObject(value) && typeof value.title === 'string' ? value.title.trim() || null : null;
 }
 
+// Sibling buttons mount and refresh together. Share only the current turn's read,
+// never a persistent snapshot across saves, focus or storage changes.
+let pendingRead: Promise<LocalDreamRecord | null> | undefined;
+
+function readDreamsForDisplay() {
+  if (!pendingRead) {
+    pendingRead = readLocalRecord(
+      browserRecordAdapter(),
+      LOCAL_DREAMS_KEY,
+      'bucket-list',
+      isLocalDreamRecord,
+      'ignore'
+    );
+    queueMicrotask(() => {
+      pendingRead = undefined;
+    });
+  }
+  return pendingRead;
+}
+
 /** Browsing a detail page must never repair or quarantine local data. */
 export async function hasLocalDream(title: string): Promise<boolean> {
   const key = normalizeDreamTitle(title);
   if (!key) return false;
-  const current = await readLocalRecord(
-    browserRecordAdapter(),
-    LOCAL_DREAMS_KEY,
-    'bucket-list',
-    isLocalDreamRecord,
-    'ignore'
-  );
+  const current = await readDreamsForDisplay();
   return (
     current?.items?.some((item) => {
       const stored = titleFromStoredDream(item);

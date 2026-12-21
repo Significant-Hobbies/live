@@ -174,10 +174,11 @@ export async function renderBucketListContent(
             <div className="flex items-center gap-3 rounded-xl border border-lumi-200 bg-primary/10 px-5 py-3">
               <Whale size={36} float />
               <p className="text-sm text-foreground">
+                Guest saves stay in this browser.{' '}
                 <a href="/login" className="font-semibold text-primary hover:underline">
                   Sign in
                 </a>{' '}
-                to add any of these to your own bucket list.
+                to save new ideas to your account.
               </p>
             </div>
           </FadeIn>
@@ -245,17 +246,16 @@ export async function renderBucketListContent(
                           </div>
                         )}
 
-                        {isLoggedIn && (
-                          <div className="mt-3">
-                            <AddToMyListButton
-                              title={item.title}
-                              description={item.description}
-                              category={item.category}
-                              sourceSlug={list.slug}
-                              sourceItemTitle={item.title}
-                            />
-                          </div>
-                        )}
+                        <div className="mt-3">
+                          <AddToMyListButton
+                            title={item.title}
+                            description={item.description}
+                            category={item.category}
+                            sourceSlug={list.slug}
+                            sourceItemTitle={item.title}
+                            mode={isLoggedIn ? 'account' : 'local'}
+                          />
+                        </div>
                       </div>
                     </div>
                   </StaggerItem>
@@ -291,21 +291,19 @@ export async function renderBucketListContent(
         )}
 
         {/* Back to all */}
-        <div className="flex items-center justify-between pt-6 border-t border-border">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-6 border-t border-border">
           <Link
             href="/bucket-lists"
             className="text-sm text-muted-foreground hover:text-primary transition-colors"
           >
             ← Browse all famous lists
           </Link>
-          {isLoggedIn && (
-            <Link
-              href="/bucket-list"
-              className="text-sm font-medium text-primary hover:text-lumi-600 transition-colors"
-            >
-              View my bucket list →
-            </Link>
-          )}
+          <Link
+            href="/bucket-list"
+            className="text-sm font-medium text-primary hover:text-lumi-600 transition-colors"
+          >
+            View my bucket list →
+          </Link>
         </div>
       </section>
     </div>
