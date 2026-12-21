@@ -1,0 +1,1 @@
+CREATE INDEX `ExperienceCatalog_sortOrder_slug_idx` ON `ExperienceCatalog` (`sortOrder`,`slug`);
