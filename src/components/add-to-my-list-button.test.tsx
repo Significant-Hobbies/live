@@ -169,3 +169,70 @@ it('never falls back to a guest write if the server indicated an account but its
   expect(get).not.toHaveBeenCalled();
   expect(put).not.toHaveBeenCalled();
 });
+
+function famousList(storage: 'local' | 'account', mode: 'local' | 'account' = 'local') {
+  return (
+    <StorageModeProvider mode={storage}>
+      {['Visit Paris', 'Swim', 'Sing'].map((title) => (
+        <AddToMyListButton
+          key={title}
+          title={title}
+          sourceSlug="ideas"
+          sourceItemTitle={title}
+          mode={mode}
+        />
+      ))}
+    </StorageModeProvider>
+  );
+}
+
+it('restores guest list ideas with one read and preserves two quick saves', async () => {
+  let stored = record;
+  get.mockImplementation(async () => stored);
+  put.mockImplementation(async (_key, data) => {
+    stored = data;
+  });
+  await act(async () => root.render(famousList('local')));
+  expect(get).toHaveBeenCalledTimes(1);
+  const buttons = host.querySelectorAll('button');
+  expect(buttons).toHaveLength(2);
+  await act(async () => {
+    buttons[0]!.click();
+    buttons[1]!.click();
+  });
+  expect(stored.value.items).toEqual([
+    ...record.value.items,
+    expect.objectContaining({ title: 'Swim', sourceSlug: 'ideas' }),
+    expect.objectContaining({ title: 'Sing', sourceSlug: 'ideas' }),
+  ]);
+  expect(host.querySelectorAll('button')).toHaveLength(0);
+  expect(addBucketListItem).not.toHaveBeenCalled();
+});
+
+it('keeps famous list saves account-backed when either session signal is signed in', async () => {
+  vi.mocked(addBucketListItem).mockResolvedValue({ success: true });
+  for (const view of [famousList('local', 'account'), famousList('account')]) {
+    await act(async () => root.render(view));
+    await act(async () => button().click());
+    await act(async () => root.render(null));
+  }
+  expect(addBucketListItem).toHaveBeenCalledTimes(2);
+  expect(get).not.toHaveBeenCalled();
+  expect(put).not.toHaveBeenCalled();
+});
+
+it('keeps the next guest save usable after a failed write', async () => {
+  put.mockRejectedValueOnce(new Error('Storage full')).mockResolvedValue(undefined);
+  await act(async () => root.render(famousList('local')));
+  const buttons = host.querySelectorAll('button');
+  await act(async () => {
+    buttons[0]!.click();
+    buttons[1]!.click();
+  });
+  expect(button().textContent).toContain('retry');
+  expect(host.querySelectorAll('button')).toHaveLength(1);
+  await act(async () => button().click());
+  expect(host.querySelectorAll('button')).toHaveLength(0);
+  expect(put).toHaveBeenCalledTimes(3);
+  expect(addBucketListItem).not.toHaveBeenCalled();
+});

@@ -24,19 +24,32 @@ type Props = {
   variant?: 'compact' | 'primary';
 };
 
+// Two different buttons can be clicked while IndexedDB is still loading the
+// same guest list. Serialize their read-modify-write operations in this tab.
+let localSave = Promise.resolve();
+function saveOnDevice(input: Parameters<typeof addDreamsToLocalRecord>[0][number]) {
+  const next = localSave.then(() => addDreamsToLocalRecord([input]));
+  localSave = next.then(
+    () => undefined,
+    () => undefined
+  );
+  return next;
+}
+
 export function AddToMyListButton(props: Props) {
   const storageMode = useStorageMode();
-  // Only the experience detail supplies an explicit primary mode. The provider
+  // Detail pages supply an explicit storage mode. The provider
   // starts as local even during session detection. Never downgrade an account.
   const detail = props.variant === 'primary' && props.mode !== undefined;
-  const mode = detail && storageMode === 'account' ? 'account' : (props.mode ?? storageMode);
+  const restore = detail || (props.sourceItemTitle !== undefined && props.mode !== undefined);
+  const mode = restore && storageMode === 'account' ? 'account' : (props.mode ?? storageMode);
   return (
     <>
       <SaveButton
         {...props}
         mode={mode}
-        checkLocal={detail && mode === 'local'}
-        key={`${detail}:${mode}:${props.variant ?? 'compact'}:${props.title}`}
+        checkLocal={restore && mode === 'local'}
+        key={`${restore}:${mode}:${props.variant ?? 'compact'}:${props.title}`}
       />
       {detail ? (
         <p className="mt-2 text-sm text-muted-foreground">
@@ -101,7 +114,7 @@ function SaveButton({
     startTransition(async () => {
       try {
         if (saveMode === 'local') {
-          await addDreamsToLocalRecord([{ title, description, category, sourceSlug }]);
+          await saveOnDevice({ title, description, category, sourceSlug });
         } else {
           await addBucketListItem({ title, description, category, sourceSlug, sourceItemTitle });
         }
