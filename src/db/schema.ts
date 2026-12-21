@@ -354,7 +354,10 @@ export const experienceCatalog = sqliteTable(
     sortOrder: integer('sortOrder').notNull().default(2147483647),
     createdAt: integer('createdAt').notNull().default(sql`(unixepoch())`),
   },
-  (table) => [index('ExperienceCatalog_category_kind_idx').on(table.category, table.kind)]
+  (table) => [
+    index('ExperienceCatalog_category_kind_idx').on(table.category, table.kind),
+    index('ExperienceCatalog_sortOrder_slug_idx').on(table.sortOrder, table.slug),
+  ]
 );
 
 export const catalogSubmissions = sqliteTable(

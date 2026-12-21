@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { catalogSeedSql, parseCatalogQuery, searchCatalogSeed } from '~/lib/catalog-seed';
 import { EXPERIENCE_ENTRIES } from '~/lib/experiences';
 import {
+  readStoredPublicCatalog,
   reviewStoredCatalogIdea,
   searchStoredCatalog,
   submitStoredCatalogIdea,
@@ -62,6 +63,28 @@ afterEach(() => sqlite.close());
 const query = (params = '') => parseCatalogQuery(new URLSearchParams(params));
 
 describe('Shared catalog persistence', () => {
+  it('reads the public catalog once in display order without a temporary sort', async () => {
+    // Include ties so skipping the slug tiebreaker changes the result.
+    sqlite.exec('UPDATE ExperienceCatalog SET sortOrder = rowid % 8');
+    const expected = await readStoredPublicCatalog(database);
+    sqlite.exec(readFileSync(resolve('migrations/d1/0012_catalog_display_order.sql'), 'utf8'));
+    const plans: string[] = [];
+    const measured = {
+      ...database,
+      prepare(sql: string) {
+        expect(sql).toMatch(/ORDER BY sortOrder,\s*slug/i);
+        for (const row of sqlite.prepare(`EXPLAIN QUERY PLAN ${sql}`).all()) {
+          plans.push(String(row.detail));
+        }
+        return database.prepare(sql);
+      },
+    };
+    expect(await readStoredPublicCatalog(measured)).toEqual(expected);
+    expect(plans).toEqual([
+      expect.stringContaining('USING INDEX ExperienceCatalog_sortOrder_slug_idx'),
+    ]);
+  });
+
   it('seeds the canonical corpus idempotently and returns only bounded pages', async () => {
     sqlite.exec(catalogSeedSql());
     const page = await searchStoredCatalog(database, query());
