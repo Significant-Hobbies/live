@@ -20,8 +20,50 @@ function routeFor(pathname) {
   return p.length <= 48 ? p : null;
 }
 
+// Keep sampled failures separate from endpoint totals and rates. One background
+// delivery per five minutes per active isolate, even during a sustained outage.
+let nextFailureAt = 0;
+
+function reportFailure(request, status, env, ctx) {
+  if (status < 500 || env?.APP_HEALTH_ENDPOINT_TELEMETRY !== undefined || !ctx) return;
+  const now = Date.now();
+  if (now < nextFailureAt) return;
+  try {
+    const key = env?.APP_HEALTH_INGEST_KEY?.trim();
+    const route = new URL(request.url).pathname.startsWith('/api/') ? '/api/:route' : '/:route';
+    if (!key || !route) return;
+    nextFailureAt = now + 300_000;
+    const body = JSON.stringify({
+      batch_id: crypto.randomUUID(),
+      schema_version: 'v1',
+      environment: env.APP_HEALTH_ENVIRONMENT?.trim() || 'production',
+      logs: [
+        {
+          log_id: crypto.randomUUID(),
+          timestamp: now,
+          event: 'request.failed',
+          level: 'error',
+          props: { route, status },
+        },
+      ],
+    });
+    ctx.waitUntil(
+      fetch(LOGS_ENDPOINT, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
+        body,
+      }).catch(() => undefined)
+    );
+  } catch {
+    // Optional logging cannot change the response.
+  }
+}
+
 export function observeRequest(request, response, durationMs, env, ctx, cold = 0) {
-  if (env?.APP_HEALTH_ENDPOINT_TELEMETRY !== '1') return;
+  if (env?.APP_HEALTH_ENDPOINT_TELEMETRY !== '1') {
+    reportFailure(request, response.status, env, ctx);
+    return;
+  }
   const key =
     typeof env?.APP_HEALTH_INGEST_KEY === 'string' ? env.APP_HEALTH_INGEST_KEY.trim() : '';
   const route = routeFor(new URL(request.url).pathname);
