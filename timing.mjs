@@ -15,7 +15,19 @@ export function withTiming(handler) {
     firstRequest = false;
     const start = performance.now();
     const url = new URL(request.url);
-    const response = await handler(request, env, ctx);
+    let response;
+    try {
+      response = await handler(request, env, ctx);
+    } catch (error) {
+      observeRequest(
+        request,
+        new Response(null, { status: 500 }),
+        performance.now() - start,
+        env,
+        ctx
+      );
+      throw error;
+    }
     const duration = performance.now() - start;
 
     // Add Server-Timing header
