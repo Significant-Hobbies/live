@@ -11,6 +11,7 @@
 //
 // All non-GET, non-`/` requests pass straight through to OpenNext.
 
+import { withDailyActions } from './daily-actions-worker.mjs';
 import { isLiveHost } from './live-origins.mjs';
 import { withPublicDocumentHints } from './public-document-hints.mjs';
 import openNext from './.open-next/worker.js';
@@ -167,7 +168,7 @@ async function fetchOpenNext(request, env, ctx) {
   return response;
 }
 
-export default {
+const liveWorker = {
   // Weekly-log Sunday nudge: each run emails opted-in owners whose
   // *local* day is Sunday and whose current week has no entry yet.
   async scheduled(_event, env, ctx) {
@@ -499,3 +500,5 @@ export default {
     })
   ),
 };
+
+export default { ...liveWorker, fetch: withDailyActions(liveWorker.fetch) };

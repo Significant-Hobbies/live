@@ -2,7 +2,9 @@ name: Daily action aggregate
 on:
   schedule:
     - cron: '14 19 * * *'
-  workflow_dispatch:
+concurrency:
+  group: daily-actions
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -10,7 +12,7 @@ permissions:
 
 jobs:
   publish:
-    if: github.repository_id == '1343107551' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'schedule' && github.run_attempt == '1' && github.repository_id == '1343107551' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -20,20 +22,8 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /scripts/daily-actions.mjs
-            /wrangler.toml
       - name: Publish one bounded aggregate for the last complete IST day
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
-          export D1_DATABASE_ID
-          D1_DATABASE_ID="$(python3 -I -S - 2>/dev/null <<'PY'
-          import tomllib
-          with open('wrangler.toml', 'rb') as file:
-              binding, = [db for db in tomllib.load(file)['d1_databases'] if db['binding'] == 'DB']
-          print(binding['database_id'])
-          PY
-          )" || { echo "Unavailable aggregate: binding"; exit 1; }
           node --input-type=module <<'JS'
           import { diagnostic, publish } from './scripts/daily-actions.mjs';
           try {
