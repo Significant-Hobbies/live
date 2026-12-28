@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
-import { publish } from './daily-actions.mjs';
+import { diagnostic, publish } from './daily-actions.mjs';
 
 const endpoint = 'https://health.sassmaker.com/v1/fleet/daily-actions';
 const now = Date.parse('2026-12-31T18:30:00.000Z');
@@ -38,6 +38,7 @@ test('one SELECT, inclusive IST start, exclusive end, and only an aggregate POST
             );
             const { sql, params } = JSON.parse(options.body);
             assert.match(sql, /LIMIT 10001/);
+            assert.ok(params.every((value) => typeof value === 'string'));
             const results = db.prepare(sql).all(...params);
             if (corrupt) results[0].total = false;
             return Response.json({ success: true, result: [{ success: true, results }] });
@@ -56,7 +57,8 @@ test('one SELECT, inclusive IST start, exclusive end, and only an aggregate POST
         },
         now
       );
-      if (expected === null) await assert.rejects(run, /Unavailable aggregate/);
+      if (expected === null)
+        await assert.rejects(run, /Unavailable aggregate: validation HTTP 200/);
       else await run;
       assert.equal(calls.length, expected === null ? 1 : 3);
     } finally {
@@ -76,4 +78,43 @@ test('one SELECT, inclusive IST start, exclusive end, and only an aggregate POST
   await exercise(Array(10001).fill(times[1]), null);
   await exercise([null], null);
   await exercise([], null, true);
+});
+
+test('missing configuration fails before reads and exceptions never enter diagnostics', async () => {
+  let calls = 0;
+  const fail = () => {
+    calls++;
+    throw new Error('private data');
+  };
+  for (const key of Object.keys(env)) {
+    const result = await publish({ ...env, [key]: '' }, fail, now).catch(diagnostic);
+    assert.equal(result, 'Unavailable aggregate: configuration');
+  }
+  assert.equal(calls, 0);
+  assert.equal(await publish(env, fail, now).catch(diagnostic), 'Unavailable aggregate: database');
+  assert.equal(calls, 1);
+  assert.equal(diagnostic(new Error('private data')), 'Unavailable aggregate: setup');
+});
+
+test('reports only stage and HTTP status and never retries', async () => {
+  const valid = () =>
+    Response.json({
+      success: true,
+      result: [{ success: true, results: [{ scanned: 1, total: 1, valid: 1 }] }],
+    });
+  const identity = () => Response.json({ value: 'fixture bearer' });
+  const error = () => Response.json({ error: 'private data', count: 123 }, { status: 403 });
+  for (const [responses, expected] of [
+    [[error], 'database HTTP 403'],
+    [[() => new Response('private data')], 'database HTTP 200'],
+    [[valid, error], 'identity HTTP 403'],
+    [[valid, () => Response.json({})], 'identity HTTP 200'],
+    [[valid, identity, error], 'receiver HTTP 403'],
+    [[valid, identity, () => new Response('private data', { status: 429 })], 'receiver HTTP 429'],
+  ]) {
+    let calls = 0;
+    const result = await publish(env, () => responses[calls++](), now).catch(diagnostic);
+    assert.equal(result, `Unavailable aggregate: ${expected}`);
+    assert.equal(calls, responses.length);
+  }
 });
