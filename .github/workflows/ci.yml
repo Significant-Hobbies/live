@@ -21,6 +21,7 @@ jobs:
         with:
           node-version: '22'
 
+      - run: node --test scripts/daily-actions.test.mjs
       - name: Prepare pnpm
         run: |
           corepack enable
