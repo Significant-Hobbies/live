@@ -62,7 +62,8 @@ const reject = (status) => new Response(null, { status, headers });
 
 // Keep private requests outside the timing observer, Hub, OpenNext, and caches.
 export function withDailyActions(next, keySet = keys, clock = Date.now) {
-  return async function fetchDaily(request, env, ctx) {
+  /** @returns {Promise<Response>} */
+  async function fetchDaily(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname !== path && url.pathname !== `${path}/`) return next(request, env, ctx);
     if (
@@ -95,5 +96,6 @@ export function withDailyActions(next, keySet = keys, clock = Date.now) {
     } catch {
       return reject(503);
     }
-  };
+  }
+  return fetchDaily;
 }
