@@ -263,3 +263,43 @@ test('do not retry errors or disclose response bodies, reject stale or invalid t
   await assert.rejects(publish({}, () => assert.fail('missing config'), now));
   assert.equal(diagnostic(new Error('private')), 'Unavailable aggregate: setup');
 });
+
+test('wait before each POST and suppress malformed or wrong-audience identity details', async () => {
+  for (const bad of [0, 1, 3]) {
+    const order = [];
+    let count = 0;
+    const request = async (url, init) => {
+      count++;
+      order.push(init.method);
+      if (init.method === 'GET') {
+        const aud = url.searchParams.get('audience');
+        const value =
+          count === bad
+            ? bad === 1
+              ? 'private.invalid.value'
+              : fixture(source)
+            : fixture(aud, { iat: sec + 1 });
+        return Response.json({ value });
+      }
+      return Response.json({ date: '2026-12-31', count: 0 });
+    };
+    const task = publish(
+      env,
+      request,
+      now,
+      () => now,
+      async (ms) => {
+        order.push(ms);
+      }
+    );
+    if (bad) {
+      const stage = bad === 1 ? 'source' : 'delivery';
+      await assert.rejects(
+        task,
+        (err) => diagnostic(err) === `Unavailable aggregate: ${stage} identity timing or audience`
+      );
+    } else await task;
+    const steps = ['GET', 3000, 'POST', 'GET', 3000, 'POST'];
+    assert.deepEqual(order, steps.slice(0, bad === 1 ? 1 : bad === 3 ? 4 : 6));
+  }
+});
