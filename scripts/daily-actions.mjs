@@ -1,3 +1,5 @@
+import { setTimeout as sleep } from 'node:timers/promises';
+
 const source = 'https://significanthobbies.com/api/internal/daily-actions';
 const destination = 'https://health.sassmaker.com/v1/fleet/daily-actions';
 
@@ -12,7 +14,20 @@ export function diagnostic(error) {
   return error instanceof AggregateFailure ? error.message : 'Unavailable aggregate: setup';
 }
 
-export async function publish(env, fetcher, now) {
+// Scheduling hint only. The Worker verifies the signature and all access claims.
+export function readyDelay(token, audience, now) {
+  const parts = token.split('.');
+  requireValid(parts.length === 3);
+  const { iss, aud, iat, nbf, exp } = JSON.parse(Buffer.from(parts[1], 'base64url').toString());
+  requireValid(iss === 'https://token.actions.githubusercontent.com' && aud === audience);
+  requireValid([iat, nbf, exp].every(Number.isSafeInteger));
+  // Avoid a future-issued token without relaxing validation or retrying a read.
+  const delay = Math.max(0, (Math.max(iat, nbf) + 2) * 1000 - now);
+  requireValid(delay <= 10000 && now + delay < Math.min(exp, iat + 300) * 1000);
+  return delay;
+}
+
+export async function publish(env, fetcher, now, clock = Date.now, wait = sleep) {
   let stage = 'configuration';
   let status;
   async function send(step, url, token, body) {
@@ -41,7 +56,15 @@ export async function publish(env, fetcher, now) {
     );
     oidc.searchParams.set('audience', audience);
     const identity = await send('identity', oidc, env.ACTIONS_ID_TOKEN_REQUEST_TOKEN);
-    return (await identity.json()).value;
+    const token = (await identity.json()).value;
+    stage =
+      audience === source
+        ? 'source identity timing or audience'
+        : 'delivery identity timing or audience';
+    status = undefined;
+    const delay = readyDelay(token, audience, clock());
+    if (delay) await wait(delay);
+    return token;
   }
   try {
     const response = await send('source', source, await bearer(source));

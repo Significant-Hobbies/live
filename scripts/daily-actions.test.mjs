@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { generateKeyPair, SignJWT } from 'jose';
 import { withDailyActions } from '../daily-actions-worker.mjs';
-import { diagnostic, publish } from './daily-actions.mjs';
+import { diagnostic, publish, readyDelay } from './daily-actions.mjs';
 
 const source = 'https://significanthobbies.com/api/internal/daily-actions';
 const destination = 'https://health.sassmaker.com/v1/fleet/daily-actions';
@@ -160,6 +160,23 @@ test('one read, no writes, exact IST boundaries, unknown on malformed or overflo
   assert.equal(await unavailable.text(), '');
 });
 
+const fixture = (aud, overrides = {}) =>
+  `test.${Buffer.from(JSON.stringify({ ...claims, aud, ...overrides })).toString('base64url')}.fixture`;
+
+test('wait only for fresh identities and never accept an implausible window', () => {
+  assert.equal(readyDelay(fixture(source, { iat: sec + 1 }), source, now), 3000);
+  assert.equal(readyDelay(fixture(source), source, now), 0);
+  for (const change of [
+    { iat: true },
+    { nbf: sec + 12 },
+    { exp: sec },
+    { aud: destination },
+    { iss: 'other' },
+  ]) {
+    assert.throws(() => readyDelay(fixture(source, change), source, now));
+  }
+});
+
 test('separate tokens, exactly one read and upload, no credentials in workflow', async () => {
   const workflow = readFileSync(
     new URL('../.github/workflows/daily-actions.yml', import.meta.url),
@@ -177,21 +194,22 @@ test('separate tokens, exactly one read and upload, no credentials in workflow',
       if (init.method === 'GET') {
         assert.equal(init.headers.authorization, 'Bearer fixture-oidc');
         return Response.json({
-          value: url.searchParams.get('audience') === source ? 'read' : 'upload',
+          value: fixture(url.searchParams.get('audience')),
         });
       }
       assert.equal(init.method, 'POST');
       if (url === source) {
-        assert.equal(init.headers.authorization, 'Bearer read');
+        assert.equal(init.headers.authorization, `Bearer ${fixture(source)}`);
         assert.equal(init.body, undefined);
         return Response.json({ date: '2026-12-31', count: 0 });
       }
       assert.equal(url, destination);
-      assert.equal(init.headers.authorization, 'Bearer upload');
+      assert.equal(init.headers.authorization, `Bearer ${fixture(destination)}`);
       assert.deepEqual(JSON.parse(init.body), { date: '2026-12-31', count: 0 });
       return new Response(null, { status: 204 });
     },
-    now
+    now,
+    () => now
   );
   assert.deepEqual(
     urls,
@@ -215,8 +233,13 @@ test('do not retry errors or disclose response bodies, reject stale or invalid t
         async () =>
           ++calls === at
             ? new Response('private', { status: 403 })
-            : Response.json({ value: 'private', date: '2026-12-31', count: 1 }),
-        now
+            : Response.json({
+                value: fixture(calls === 1 ? source : destination),
+                date: '2026-12-31',
+                count: 1,
+              }),
+        now,
+        () => now
       ),
       (error) => diagnostic(error) === `Unavailable aggregate: ${diagnosis} HTTP 403`
     );
@@ -228,10 +251,55 @@ test('do not retry errors or disclose response bodies, reject stale or invalid t
   ]) {
     let calls = 0;
     await assert.rejects(
-      publish(env, async () => Response.json(++calls === 1 ? { value: 'fixture' } : payload), now)
+      publish(
+        env,
+        async () => Response.json(++calls === 1 ? { value: fixture(source) } : payload),
+        now,
+        () => now
+      )
     );
     assert.equal(calls, 2);
   }
   await assert.rejects(publish({}, () => assert.fail('missing config'), now));
   assert.equal(diagnostic(new Error('private')), 'Unavailable aggregate: setup');
+});
+
+test('wait before each POST and suppress malformed or wrong-audience identity details', async () => {
+  for (const bad of [0, 1, 3]) {
+    const order = [];
+    let count = 0;
+    const request = async (url, init) => {
+      count++;
+      order.push(init.method);
+      if (init.method === 'GET') {
+        const aud = url.searchParams.get('audience');
+        const value =
+          count === bad
+            ? bad === 1
+              ? 'private.invalid.value'
+              : fixture(source)
+            : fixture(aud, { iat: sec + 1 });
+        return Response.json({ value });
+      }
+      return Response.json({ date: '2026-12-31', count: 0 });
+    };
+    const task = publish(
+      env,
+      request,
+      now,
+      () => now,
+      async (ms) => {
+        order.push(ms);
+      }
+    );
+    if (bad) {
+      const stage = bad === 1 ? 'source' : 'delivery';
+      await assert.rejects(
+        task,
+        (err) => diagnostic(err) === `Unavailable aggregate: ${stage} identity timing or audience`
+      );
+    } else await task;
+    const steps = ['GET', 3000, 'POST', 'GET', 3000, 'POST'];
+    assert.deepEqual(order, steps.slice(0, bad === 1 ? 1 : bad === 3 ? 4 : 6));
+  }
 });
